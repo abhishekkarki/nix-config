@@ -75,6 +75,7 @@ nvim/                          -- linked to ~/.config/nvim
   gitsigns.lua                       -- git gutter signs, hunk stage/reset, blame
   none-ls.lua                         -- stylua formatting for Lua files
   render-markdown.lua                  -- renders markdown in the buffer (headings, tables, code blocks)
+  smear-cursor.lua                      -- animated red cursor trail when the cursor jumps
   vim-tmux-navigator.lua                -- <C-h/j/k/l> across nvim splits and tmux panes
 ```
 
