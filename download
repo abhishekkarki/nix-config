@@ -1,0 +1,9 @@
+.env
+.env.*
+.direnv/
+result
+result-*
+*.pem
+*.key
+.kube/
+

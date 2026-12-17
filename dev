@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+if ! command -v nix >/dev/null; then
+  echo "Install Nix and open a new terminal. See README.md." >&2
+  exit 1
+fi
+if [[ ${1:-} == check ]]; then
+  set -- --command bash "$root/check.sh"
+fi
+exec nix --extra-experimental-features 'nix-command flakes' develop --no-update-lock-file "$root" "$@"
+
