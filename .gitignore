@@ -6,4 +6,4 @@ result-*
 *.pem
 *.key
 .kube/
-
+.DS_Store
