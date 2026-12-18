@@ -1,18 +1,45 @@
 #!/usr/bin/env bash
-# Apply the checked-out configuration. Never pull, upgrade inputs or force links.
+# Apply the checked-out configuration to this machine.
+# Never pulls, upgrades inputs or overwrites unmanaged files.
+#
+#   ./update.sh                    machine picked from OS and user (see below)
+#   NIXNAME=ubuntu-work ./update.sh
 set -euo pipefail
 cd "$(dirname -- "${BASH_SOURCE[0]}")"
-[[ $(id -un) == creavoice && $HOME == /home/creavoice && $(uname -m) == x86_64 ]] ||
-  { echo 'Wrong user, home or architecture for ubuntu-work.' >&2; exit 1; }
-for item in nvim/init.lua tmux/tmux.conf lazygit/config.yml; do
-  [[ -f "$HOME/dotfiles/$item" ]] || { echo "Missing ~/dotfiles/$item" >&2; exit 1; }
-done
-bash -n home/session.bash
-gen=$(nix --extra-experimental-features 'nix-command flakes' build \
-  '.#homeConfigurations."creavoice@ubuntu-work".activationPackage' \
-  --no-update-lock-file --no-link --print-out-paths)
-for app in nvim tmux lazygit; do
-  [[ "$gen/home-files/.config/$app" -ef "$HOME/dotfiles/$app" ]] ||
-    { echo "Unexpected generated target for $app" >&2; exit 1; }
-done
-"$gen/activate"
+fail() { echo "$*" >&2; exit 1; }
+nixf() { nix --extra-experimental-features 'nix-command flakes' "$@"; }
+
+name=${NIXNAME:-}
+if [[ -z $name ]]; then
+  case "$(uname -s)/$(id -un)" in
+    Darwin/abhishek) name=macbook ;;
+    Linux/creavoice) name=ubuntu-work ;;
+    *) fail 'Set NIXNAME to one of the files in machines/.' ;;
+  esac
+fi
+[[ -f "machines/$name.nix" ]] || fail "No machines/$name.nix"
+
+# Editor configs link into this checkout (users/abhishek/home.nix: my.repoPath).
+[[ "$PWD" -ef "$HOME/code/personal/nix-config" ]] ||
+  fail 'Clone this repo to ~/code/personal/nix-config; editor configs link there.'
+
+case "$(uname -s)" in
+  Darwin)
+    system=$(nixf build ".#darwinConfigurations.$name.system" \
+      --no-update-lock-file --no-link --print-out-paths)
+    sudo "$system/sw/bin/darwin-rebuild" switch --flake ".#$name"
+    ;;
+  Linux)
+    [[ ! -e /etc/NIXOS ]] || fail 'NixOS machines are not defined yet.'
+    gen=$(nixf build ".#homeConfigurations.$name.activationPackage" \
+      --no-update-lock-file --no-link --print-out-paths)
+    for app in nvim tmux lazygit; do
+      [[ "$gen/home-files/.config/$app" -ef "users/abhishek/dotfiles/$app" ]] ||
+        fail "Unexpected generated target for $app"
+    done
+    "$gen/activate"
+    ;;
+  *) fail "Unsupported OS: $(uname -s)" ;;
+esac
+
+echo "$name updated. Run ./verify.sh in a new terminal."
