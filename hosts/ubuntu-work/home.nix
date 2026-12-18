@@ -8,6 +8,7 @@
 
   imports = [
     ../../home/packages.nix
+    ../../home/dotfiles.nix
   ];
 
   programs.home-manager.enable = true;
