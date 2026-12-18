@@ -2,6 +2,8 @@
 
 {
   home.packages = with pkgs; [
+
+    # Command-line utilities
     ripgrep
     fd
     fzf
@@ -10,5 +12,11 @@
     tree
     btop
     zoxide
+
+    # Development applications
+    neovim
+    tmux
+    lazygit
+
   ];
 }
