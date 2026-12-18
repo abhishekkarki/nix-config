@@ -17,11 +17,10 @@
         "aarch64-linux"
       ];
     in {
-      devShells = nixpkgs.lib.genAttrs systems (system: {
-        default = import ./shells/default.nix {
+      devShells = nixpkgs.lib.genAttrs systems (system:
+        import ./shells/profiles.nix {
           pkgs = nixpkgs.legacyPackages.${system};
-        };
-      });
+        });
 
       homeConfigurations = {
         "creavoice@ubuntu-work" =

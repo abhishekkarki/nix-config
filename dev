@@ -1,12 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-if ! command -v nix >/dev/null; then
-  echo "Install Nix and open a new terminal. See README.md." >&2
-  exit 1
-fi
-if [[ ${1:-} == check ]]; then
-  set -- --command bash "$root/check.sh"
-fi
-exec nix --extra-experimental-features 'nix-command flakes' develop --no-update-lock-file "$root" "$@"
-
+profiles=(default go python kubernetes infra ai)
+usage() {
+  printf '%s\n' 'dev [PROFILE] [--command PROGRAM ARGS...]' 'dev list' 'dev check [PROFILE|all]'
+}
+case ${1:-} in
+  list) printf '%s\n' "${profiles[@]}"; exit ;;
+  help|-h|--help) usage; exit ;;
+  check)
+    shift
+    if (( $# > 1 )); then usage >&2; exit 2; fi
+    if [[ ${1:-} == all ]]; then
+      for name in "${profiles[@]}"; do "$root/dev" check "$name"; done
+      echo 'All six shell checks passed.'
+      exit
+    fi
+    set -- "${1:-default}" --command bash "$root/check.sh" "${1:-default}"
+    ;;
+esac
+case ${1:-} in
+  ''|-*) name=default ;;
+  default|go|python|kubernetes|infra|ai) name=$1; shift ;;
+  *) echo "Unknown profile: $1. Run dev list." >&2; exit 2 ;;
+esac
+command -v nix >/dev/null || { echo "Install Nix and open a new terminal." >&2; exit 1; }
+exec nix --extra-experimental-features 'nix-command flakes' develop \
+  --no-update-lock-file "$root#$name" "$@"
