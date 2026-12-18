@@ -2,14 +2,18 @@ return {
   {
     "mason-org/mason.nvim",
     config = function()
-      require("mason").setup()
+      -- Tools already on PATH (from Nix) win over Mason's copies.
+      require("mason").setup({ PATH = "append" })
     end
   },
   {
     "williamboman/mason-lspconfig.nvim",
     config = function()
+      -- nix-config installs these servers itself (users/abhishek/packages.nix)
+      -- and sets NVIM_TOOLS_FROM_NIX; Mason's prebuilt binaries fail on NixOS.
+      local from_nix = vim.env.NVIM_TOOLS_FROM_NIX == "1"
       require("mason-lspconfig").setup({
-        ensure_installed = { "lua_ls", "golangci_lint_ls", "gopls", "pyright", "ruff", "terraformls", "dockerls", "docker_compose_language_service" }
+        ensure_installed = from_nix and {} or { "lua_ls", "golangci_lint_ls", "gopls", "pyright", "ruff", "terraformls", "dockerls", "docker_compose_language_service" },
       })
     end
   },
@@ -75,6 +79,7 @@ return {
       -- Enable servers
       vim.lsp.enable("lua_ls")
       vim.lsp.enable("gopls")
+      vim.lsp.enable("golangci_lint_ls")
       vim.lsp.enable("pyright")
       vim.lsp.enable("ruff")
       vim.lsp.enable("terraformls")

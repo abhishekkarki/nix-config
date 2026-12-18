@@ -2,61 +2,30 @@
 
 A minimal, LSP-first Neovim setup for Go, Python, Lua, Terraform, Docker and
 Markdown, plus a tmux config that shares navigation keys with it. Plugin manager is
-[lazy.nvim](https://github.com/folke/lazy.nvim); language servers are managed
-by [mason.nvim](https://github.com/mason-org/mason.nvim). No frameworks
-(LazyVim, NvChad, etc.) — every line in this config is one you (or this
-session) wrote and can read.
+[lazy.nvim](https://github.com/folke/lazy.nvim). No frameworks (LazyVim,
+NvChad, etc.) — every line in this config is one you (or this session) wrote
+and can read.
 
-## Install (macOS or Linux)
+## Install
 
-```sh
-git clone git@github.com:abhishekkarki/dotfiles.git ~/dotfiles
-# or, without an SSH key: git clone https://github.com/abhishekkarki/dotfiles.git ~/dotfiles
-cd ~/dotfiles
-./install.sh
-```
+These configs are part of [nix-config](../../../README.md) (imported from the
+old `abhishekkarki/dotfiles` repo with its history). `make switch` there
+installs Neovim, tmux, lazygit, the language servers, formatters and
+tree-sitter from Nix, and links `~/.config/nvim`, `~/.config/tmux` and
+lazygit's config dir to these folders. Edits here apply immediately.
 
-`install.sh` is safe to rerun at any time; every step skips what is already
-in place. It:
+Because Nix provides the language servers, it sets `NVIM_TOOLS_FROM_NIX=1`
+and Mason installs nothing. Without that variable (a machine without
+nix-config), Mason installs the servers as before. Terraform itself is not
+installed; formatting `.tf` files on save calls the host `terraform` CLI.
 
-1. **Installs system dependencies.** On macOS it uses Homebrew (and asks for
-   the Xcode Command Line Tools if they're missing). On Linux it uses apt, dnf
-   or pacman for the basics, and downloads official builds of Neovim,
-   tree-sitter, Node, Go and lazygit into `~/.local` if the distro's versions are
-   missing or too old (no root needed for those). On distros with glibc
-   older than 2.39 (Ubuntu 22.04, Debian 12, RHEL 9) tree-sitter has no
-   working prebuilt binary, so it is compiled with Rust (installed to
-   `~/.cargo` via rustup; adds ~2 minutes once).
-2. **Links the configs:** `~/.config/nvim` → `nvim/`, `~/.config/tmux` →
-   `tmux/`, and lazygit's config dir → `lazygit/` (`~/.config/lazygit` on
-   Linux, `~/Library/Application Support/lazygit` on macOS). Anything already at those paths is moved to `*.bak.<timestamp>`,
-   not deleted.
-3. **Pre-installs everything nvim needs:** plugins at the exact versions in
-   `nvim/lazy-lock.json`, the treesitter parsers, and all language servers
-   and formatters (via `bootstrap.lua`). The first real `nvim` launch has
-   nothing left to download.
+Set your terminal font to a [Nerd Font](https://www.nerdfonts.com/), e.g.
+JetBrainsMono Nerd Font (installed by nix-config on the Mac).
 
-Afterwards:
-- On Linux, make sure `~/.local/bin` is on your `PATH` (the script warns if it isn't).
-- Set your terminal font to a [Nerd Font](https://www.nerdfonts.com/), e.g.
-  JetBrainsMono Nerd Font. Icons in the file tree, statusline and markdown
-  rendering need it.
-- `./install.sh --no-deps` skips step 1, for machines where you manage
-  packages yourself.
-
-**Requirements the script checks for:** Neovim ≥ 0.12, tree-sitter CLI ≥
-0.26.1, git, make + a C compiler, curl, unzip, ripgrep, fd, tmux, lazygit, Node ≥ 18
-(pyright and the Docker servers run on it), Go ≥ 1.21 (gopls is built with
-it), Python 3 with venv (ruff). Terraform and Docker themselves are **not**
-installed. Completion and diagnostics work without them, but formatting
-`.tf` files on save calls the `terraform` CLI, so install Terraform where
-you want that.
 
 ## Layout
 
 ```
-install.sh                  -- sets up a machine (see Install)
-bootstrap.lua                -- headless nvim step of install.sh: parsers + Mason tools
 tmux/tmux.conf                -- linked to ~/.config/tmux
 lazygit/config.yml             -- makes lazygit open files in the nvim it was launched from
 nvim/                          -- linked to ~/.config/nvim
@@ -296,24 +265,20 @@ one, gopls/pyright/ruff either won't attach or lose cross-file features.
 via `BufWritePre`. There's no separate "format" step to remember for Go,
 Python, or Lua.
 
-**Fresh machine**: run `./install.sh` (see Install). If you skip it, nvim
-still bootstraps itself on first launch, but you'll watch plugins, parsers
-and servers download in the background. `:Mason` shows server status;
-`:MasonInstall <tool>` forces one.
+**Fresh machine**: run `make switch` in nix-config. On first launch nvim
+installs the plugins from `lazy-lock.json` and builds the treesitter parsers.
 
 **Managing plugins**: `:Lazy` opens the plugin manager UI — `U` updates all,
 `x` removes ones no longer in the spec, `L` shows the changelog. Plugin
 versions are pinned in `lazy-lock.json`; commit that file so a `git pull`
 elsewhere reproduces exact versions.
 
-**Managing LSP servers/tools**: `:Mason` opens the tool manager UI. To add a
-new language, add its lspconfig-registered name to `ensure_installed` in
-`lua/plugins/lsp-config.lua`'s `mason-lspconfig` block, then add a
-`vim.lsp.config["<name>"] = { capabilities = capabilities }` block and a
-`vim.lsp.enable("<name>")` call, following the existing pattern. Then add
-its parser to the `parsers` list in `lua/plugins/tresetter.lua`, and add both the
-parser and the Mason package name to `bootstrap.lua` so `install.sh` sets it
-up on other machines.
+**Adding a language**: add the server package to
+`users/abhishek/packages.nix` in nix-config (and its lspconfig name to
+`ensure_installed` in `lua/plugins/lsp-config.lua` for non-Nix machines). Then
+add a `vim.lsp.config["<name>"] = { capabilities = capabilities }` block and a
+`vim.lsp.enable("<name>")` call following the existing pattern, add its parser
+to the `parsers` list in `lua/plugins/tresetter.lua`, and run `make switch`.
 
 **Checking LSP health**: `:LspInfo` shows attached clients for the current
 buffer. `:checkhealth lsp` / `:checkhealth mason` catch most misconfigurations.
@@ -392,29 +357,16 @@ lazygit is a front end for it, not a replacement.
 
 ### Keeping this repo in sync across machines
 
-Edit the configs in place (they're symlinked), then commit like any repo:
-
-```sh
-cd ~/dotfiles
-git status                      # see what you changed
-git add -A && git commit -m "nvim: add rust support"
-git push
-```
-
-On another machine:
-
-```sh
-cd ~/dotfiles
-git pull
-./install.sh                    # installs anything new; skips the rest
-```
+Edit the configs in place (they're symlinked into the nix-config checkout),
+then commit and push nix-config. On another machine:
+`git pull --ff-only && make switch`.
 
 **Updating plugins** is deliberate, not automatic: `:Lazy update` in nvim
 updates every plugin and rewrites `nvim/lazy-lock.json`. Try it for a bit,
 then commit the lockfile. If an update breaks something, `git checkout
 nvim/lazy-lock.json` and `:Lazy restore` puts every plugin back to the
 committed versions. `:TSUpdate` rebuilds parsers after a treesitter update.
-`:Mason` → `U` updates language servers.
+Language servers update with `make update` in nix-config.
 
 ### Expected `:checkhealth` warnings
 
