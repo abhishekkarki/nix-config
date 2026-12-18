@@ -1,5 +1,5 @@
 {
-  description = "Personal reproducible development environment";
+  description = "One development environment for macOS, NixOS and Ubuntu";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
@@ -8,29 +8,37 @@
       url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    darwin = {
+      url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
-  outputs = { nixpkgs, home-manager, ... }:
+  outputs = inputs@{ nixpkgs, ... }:
     let
-      systems = [
-        "x86_64-linux"
-        "aarch64-linux"
-      ];
-    in {
+      mkSystem = import ./lib/mksystem.nix { inherit nixpkgs inputs; };
+      systems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
+    in
+    {
+      # Project shells: `dev`, `dev go`, `dev python`, ... on every platform.
       devShells = nixpkgs.lib.genAttrs systems (system:
         import ./shells/profiles.nix {
           pkgs = nixpkgs.legacyPackages.${system};
         });
 
-      homeConfigurations = {
-        "creavoice@ubuntu-work" =
-          home-manager.lib.homeManagerConfiguration {
-            pkgs = nixpkgs.legacyPackages.x86_64-linux;
+      # Home: MacBook (Apple Silicon).
+      darwinConfigurations.macbook = mkSystem "macbook" {
+        system = "aarch64-darwin";
+        user = "abhishek";
+        darwin = true;
+      };
 
-            modules = [
-              ./hosts/ubuntu-work/home.nix
-            ];
-          };
+      # Work: Ubuntu x86_64. Home Manager only; Ubuntu owns the system.
+      homeConfigurations.ubuntu-work = mkSystem "ubuntu-work" {
+        system = "x86_64-linux";
+        user = "creavoice";
+        homeOnly = true;
       };
     };
 }
