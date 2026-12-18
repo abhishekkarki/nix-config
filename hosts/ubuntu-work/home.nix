@@ -9,6 +9,7 @@
   imports = [
     ../../home/packages.nix
     ../../home/dotfiles.nix
+    ../../home/shell.nix
   ];
 
   programs.home-manager.enable = true;

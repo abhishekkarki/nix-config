@@ -1,3 +1,6 @@
-# Reserved for home/shell. Not imported by the Stage 1 shell.
-{ ... }: { }
+{ config, pkgs, ... }:
 
+{
+  xdg.configFile."nix-config/session.bash".source =
+    ./session.bash;
+}
