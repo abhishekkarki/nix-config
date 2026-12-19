@@ -30,6 +30,7 @@
 
   home-manager.users.${user} = {
     my.shell = "zsh";
+    my.agentSandbox = true;
   };
 
   system.stateVersion = "26.05";

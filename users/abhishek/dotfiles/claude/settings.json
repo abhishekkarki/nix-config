@@ -1,0 +1,17 @@
+{
+  "enabledPlugins": {
+    "gopls-lsp@claude-plugins-official": true
+  },
+  "tui": "fullscreen",
+  "env": {
+    "DISABLE_AUTOUPDATER": "1"
+  },
+  "permissions": {
+    "deny": [
+      "Read(~/.ssh/id_*)",
+      "Read(~/.config/git/identity*)",
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ]
+  }
+}

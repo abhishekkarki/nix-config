@@ -19,7 +19,7 @@ export NIX_CONFIG_PROFILE=$profile NIX_CONFIG_REPO=$PWD
   fi
   dup=$(printf "%s\n" "$PATH" | tr : "\n" | sort | uniq -d)
   if [ -n "$dup" ]; then printf "Duplicate PATH entries\n%s\n" "$dup"; exit 1; fi
-  for app in nvim tmux lazygit fd rg fzf bat eza btop tree zoxide direnv gopls; do
+  for app in nvim tmux lazygit fd rg fzf bat eza btop tree zoxide direnv gopls claude; do
     found=$(command -v "$app") || { echo "Missing $app"; exit 1; }
     [[ "$found" -ef "$NIX_CONFIG_PROFILE/bin/$app" ]] || { echo "Shadowed: $app resolves to $found"; exit 1; }
     echo "$found"

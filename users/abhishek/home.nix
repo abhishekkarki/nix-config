@@ -27,6 +27,7 @@
     ./shell.nix
     ./git.nix
     ./dotfiles.nix
+    ./claude.nix
   ];
 
   config = {
