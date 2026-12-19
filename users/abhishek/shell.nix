@@ -37,6 +37,8 @@ in
   programs.direnv = {
     enable = true;
     nix-direnv.enable = true;
+    # Print "loading .envrc" but not the long list of exported variables.
+    config.global.hide_env_diff = true;
   };
 
   programs.zoxide.enable = true;
