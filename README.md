@@ -33,7 +33,7 @@ users/abhishek/
 shells/                 project shells for ./dev
 update.sh  verify.sh    apply and check (make switch / make verify)
 bootstrap.sh            first run on non-NixOS Linux
-vm/install.sh           partitions and installs the VM (make vm/bootstrap0)
+vm/install.sh           partitions and installs the VM (make vm/install)
 ```
 
 The checkout must live at `~/code/personal/nix-config`. Editor configs are
@@ -92,24 +92,37 @@ The VM is driven from the Mac over SSH, like
 4. On the Mac, from this checkout:
 
    ```bash
-   make vm/bootstrap0 NIXADDR=192.168.64.x   # ERASES the VM disk, installs, reboots
+   make vm/install NIXADDR=192.168.64.x   # ERASES the VM disk, installs, reboots
    ```
 
-5. When it has rebooted, remove the ISO in UTM (CD/DVD > Clear), then:
+5. Stop the VM, remove the ISO in UTM (Edit > the CD/DVD drive > Clear), start
+   it again. Add the VM to `~/.ssh/config` so the other targets find it:
+
+   ```
+   Host vm
+       HostName 192.168.64.x
+       User abhishek
+       IdentityFile ~/.ssh/id_ed25519
+       AddKeysToAgent yes
+       UseKeychain yes
+   ```
+
+6. Then:
 
    ```bash
-   make vm/bootstrap NIXADDR=192.168.64.x    # copies the repo in, applies it
-   make vm/ssh NIXADDR=192.168.64.x
-   ./code/personal/nix-config/verify.sh       # inside the VM
+   make vm/setup                            # copies the repo in, applies it
+   ssh vm ./code/personal/nix-config/verify.sh
    ```
 
-Afterwards, change things on the Mac and run `make vm/switch NIXADDR=...`, or
-work inside the VM with `make switch` like on any other machine. `vm/copy`
-overwrites the VM's checkout, `.git` included, so commit inside the VM before
-using it from the Mac again. Login is by SSH key only (`users/abhishek/ssh.pub`)
-and `sudo` needs no password. Add `Host vm` with the address to `~/.ssh/config`
-to type `ssh vm`. If the VM is rebuilt, remove the old host key with
-`ssh-keygen -R <address>`.
+Afterwards, change things on the Mac and run `make vm/switch`, or work inside
+the VM (`ssh vm`) with `make switch` like on any other machine. `vm/copy`
+overwrites the VM's checkout, `.git` included, so push commits made inside the
+VM before using it from the Mac again. Login is by SSH key only
+(`users/abhishek/ssh.pub`) and `sudo` needs no password. The installer console
+uses a US keyboard layout, so give root a password without symbols, `y` or `z`.
+If the VM is rebuilt, remove the old host key with `ssh-keygen -R <address>`.
+If UTM reports "The storage device attachment is invalid", move the ISO out of
+Downloads, run `xattr -d com.apple.quarantine` on it and select it again.
 
 ## Git identity
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs as root on the NixOS installer ISO, through `make vm/bootstrap0`.
+# Runs as root on the NixOS installer ISO, through `make vm/install`.
 # ERASES the disk, then installs the machine from the repo copy in /root/nix-config.
 #
 #   install.sh <disk> <machine>     e.g. install.sh /dev/vda vm-utm

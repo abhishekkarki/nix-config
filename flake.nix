@@ -34,7 +34,7 @@
         darwin = true;
       };
 
-      # Home: NixOS VM in UTM on the MacBook. `make vm/bootstrap0` installs it.
+      # Home: NixOS VM in UTM on the MacBook. `make vm/install` installs it.
       nixosConfigurations.vm-utm = mkSystem "vm-utm" {
         system = "aarch64-linux";
         user = "abhishek";

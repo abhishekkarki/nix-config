@@ -1,4 +1,4 @@
-# Disk and boot layout for the UTM VM, matching what `make vm/bootstrap0`
+# Disk and boot layout for the UTM VM, matching what `make vm/install`
 # creates. Partitions are found by GPT name, so the disk device (vda, nvme0n1)
 # does not matter.
 { lib, ... }:

@@ -17,10 +17,12 @@ update: ## Move pinned inputs forward; review flake.lock, then make switch
 	git diff --stat -- flake.lock
 
 # NixOS VM in UTM, driven from the Mac over SSH (see README, "NixOS VM").
-#   make vm/bootstrap0 NIXADDR=192.168.64.5   once, against the installer ISO
-#   make vm/bootstrap  NIXADDR=...            once, after the first boot
-#   make vm/switch     NIXADDR=...            after each change on the Mac
-NIXADDR ?=
+#   make vm/install NIXADDR=192.168.64.5   once: ERASES the disk, installs from the ISO
+#   make vm/setup                          once, after the first boot
+#   make vm/switch                         after each change on the Mac
+#   make vm/ssh                            open a shell in the VM
+# NIXADDR defaults to the `vm` entry in ~/.ssh/config; pass an IP until it exists.
+NIXADDR ?= vm
 NIXPORT ?= 22
 NIXUSER ?= abhishek
 NIXNAME ?= vm-utm
@@ -33,23 +35,22 @@ SSH_ISO := ssh -p $(NIXPORT) -o UserKnownHostsFile=/dev/null -o StrictHostKeyChe
 # Tracked and staged files plus .git, without macOS ._ metadata files.
 PACK    := COPYFILE_DISABLE=1 tar -cf - --exclude ./result .
 
-.PHONY: vm/need-addr vm/bootstrap0 vm/bootstrap vm/copy vm/switch vm/ssh
+.PHONY: vm/install vm/setup vm/copy vm/switch vm/ssh
 
-vm/need-addr:
-	@test -n "$(NIXADDR)" || { echo 'Set NIXADDR to the VM IP (run `ip -4 addr` in the VM).'; exit 1; }
-
-vm/bootstrap0: vm/need-addr ## ERASES the VM disk and installs NixOS from the ISO
-	@echo 'Enter the root password you set in the installer (twice).'
+vm/install: ## ERASES the VM disk and installs NixOS from the installer ISO
+	@echo 'Log in as root with the password set in the installer (asked twice).'
 	$(PACK) | $(SSH_ISO) 'rm -rf /root/nix-config && mkdir /root/nix-config && tar -C /root/nix-config --no-same-owner -xf -'
-	$(SSH_ISO) 'bash /root/nix-config/vm/install.sh $(NIXDISK) $(NIXNAME)'
+	@# The VM reboots at the end, which drops the connection (exit 255).
+	$(SSH_ISO) 'bash /root/nix-config/vm/install.sh $(NIXDISK) $(NIXNAME)' || [ $$? -eq 255 ]
+	@echo 'Next: stop the VM, clear its CD/DVD drive in UTM, start it, run make vm/setup.'
 
-vm/bootstrap: vm/switch ## First run after install: copy the repo and apply it
+vm/setup: vm/switch ## First run after install: copy the repo in and apply it
 
-vm/copy: vm/need-addr ## Copy this checkout to ~/code/personal/nix-config in the VM (overwrites it)
+vm/copy: ## Copy this checkout to ~/code/personal/nix-config in the VM (overwrites it)
 	$(PACK) | $(SSH_VM) 'mkdir -p ~/$(VMREPO) && tar -C ~/$(VMREPO) -xf -'
 
 vm/switch: vm/copy ## Copy, then apply the configuration inside the VM
 	$(SSH_VM) 'cd ~/$(VMREPO) && NIXNAME=$(NIXNAME) ./update.sh'
 
-vm/ssh: vm/need-addr ## Open a shell in the VM
+vm/ssh: ## Open a shell in the VM
 	$(SSH_VM)
