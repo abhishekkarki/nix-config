@@ -5,7 +5,8 @@ cd "$(dirname -- "${BASH_SOURCE[0]}")"
 
 case "$(uname -s)" in
   Darwin) shell=zsh profile="/etc/profiles/per-user/$(id -un)" ;;
-  *) shell=bash profile="$HOME/.nix-profile" ;;
+  *) if [[ -e /etc/NIXOS ]]; then shell=zsh profile="/etc/profiles/per-user/$(id -un)"
+     else shell=bash profile="$HOME/.nix-profile"; fi ;;
 esac
 export NIX_CONFIG_PROFILE=$profile NIX_CONFIG_REPO=$PWD
 
