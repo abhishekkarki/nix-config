@@ -27,6 +27,7 @@ users/abhishek/
   git.nix               Git settings; identities stay in untracked files
   dotfiles.nix          links ~/.config/{nvim,tmux,lazygit} into this checkout
   darwin.nix            macOS system settings, Homebrew casks
+  claude.nix            Claude Code, linked CLAUDE.md and settings.json
   nixos.nix             NixOS login, SSH, Docker, Nix settings
   ssh.pub               public key allowed to SSH into NixOS machines
   dotfiles/             nvim, tmux, lazygit configs (history from abhishekkarki/dotfiles)
@@ -129,6 +130,29 @@ VM as on any machine. If the VM is rebuilt, remove the old host key with
 `ssh-keygen -R vm-utm.local`.
 If UTM reports "The storage device attachment is invalid", move the ISO out of
 Downloads, run `xattr -d com.apple.quarantine` on it and select it again.
+
+## Claude Code
+
+Claude Code is installed on every machine from `nixos-unstable`, because it
+releases almost daily; everything else stays on the release. It never updates
+itself: `make update`, then `make switch`, moves it forward with the rest.
+
+| File | Purpose |
+|---|---|
+| `users/abhishek/dotfiles/claude/CLAUDE.md` | how I work, read in every session (linked to `~/.claude/CLAUDE.md`) |
+| `users/abhishek/dotfiles/claude/settings.json` | shared settings and denied paths (linked to `~/.claude/settings.json`) |
+| `AGENTS.md` | rules for agents working on this repo (`CLAUDE.md` imports it) |
+
+Both files are live links, so changes made with `/permissions` or `/config` show
+up in `git diff`; review and commit them. Log in once per machine with `claude`
+and `/login`; credentials never enter the repo.
+
+In the VM, `claude-free` runs Claude Code without permission prompts. Use it
+only there. It can still push with the Mac's GitHub key while you are
+connected with `ssh vm`; connect with `ssh -a vm` to withhold the key.
+
+When an agent makes a mistake that a rule would have prevented, add the rule
+to that project's `AGENTS.md`, so it doesn't happen again.
 
 ## Git identity
 
