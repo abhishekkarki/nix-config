@@ -14,8 +14,9 @@ if [[ -z $name ]]; then
   case "$(uname -s)/$(id -un)" in
     Darwin/abhishek) name=macbook ;;
     Linux/creavoice) name=ubuntu-work ;;
-    *) fail 'Set NIXNAME to one of the files in machines/.' ;;
+    Linux/abhishek) [[ -e /etc/NIXOS ]] && name=vm-utm ;;
   esac
+  [[ -n $name ]] || fail 'Set NIXNAME to one of the files in machines/.'
 fi
 [[ -f "machines/$name.nix" ]] || fail "No machines/$name.nix"
 
@@ -30,7 +31,11 @@ case "$(uname -s)" in
     sudo "$system/sw/bin/darwin-rebuild" switch --flake ".#$name"
     ;;
   Linux)
-    [[ ! -e /etc/NIXOS ]] || fail 'NixOS machines are not defined yet.'
+    if [[ -e /etc/NIXOS ]]; then
+      sudo nixos-rebuild switch --flake ".#$name" --no-update-lock-file
+      echo "$name updated. Run ./verify.sh in a new terminal."
+      exit
+    fi
     gen=$(nixf build ".#homeConfigurations.$name.activationPackage" \
       --no-update-lock-file --no-link --print-out-paths)
     for app in nvim tmux lazygit; do

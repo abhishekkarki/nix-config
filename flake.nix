@@ -34,6 +34,12 @@
         darwin = true;
       };
 
+      # Home: NixOS VM in UTM on the MacBook. `make vm/install` installs it.
+      nixosConfigurations.vm-utm = mkSystem "vm-utm" {
+        system = "aarch64-linux";
+        user = "abhishek";
+      };
+
       # Work: Ubuntu x86_64. Home Manager only; Ubuntu owns the system.
       homeConfigurations.ubuntu-work = mkSystem "ubuntu-work" {
         system = "x86_64-linux";
