@@ -96,12 +96,15 @@ The VM is driven from the Mac over SSH, like
    ```
 
 5. Stop the VM, remove the ISO in UTM (Edit > the CD/DVD drive > Clear), start
-   it again. Add the VM to `~/.ssh/config` so the other targets find it:
+   it again. Add the VM to `~/.ssh/config` so the other targets find it. The
+   VM announces itself over mDNS, so the name keeps working when UTM changes
+   its address:
 
    ```
    Host vm
-       HostName 192.168.64.x
+       HostName vm-utm.local
        User abhishek
+       ForwardAgent yes
        IdentityFile ~/.ssh/id_ed25519
        AddKeysToAgent yes
        UseKeychain yes
@@ -120,7 +123,10 @@ overwrites the VM's checkout, `.git` included, so push commits made inside the
 VM before using it from the Mac again. Login is by SSH key only
 (`users/abhishek/ssh.pub`) and `sudo` needs no password. The installer console
 uses a US keyboard layout, so give root a password without symbols, `y` or `z`.
-If the VM is rebuilt, remove the old host key with `ssh-keygen -R <address>`.
+`ForwardAgent` lets Git in the VM use the Mac's SSH agent for GitHub, so keep
+the key GitHub knows loaded there (`ssh-add -l`). Set the Git identity in the
+VM as on any machine. If the VM is rebuilt, remove the old host key with
+`ssh-keygen -R vm-utm.local`.
 If UTM reports "The storage device attachment is invalid", move the ISO out of
 Downloads, run `xattr -d com.apple.quarantine` on it and select it again.
 

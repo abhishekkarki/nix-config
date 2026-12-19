@@ -12,6 +12,18 @@
   networking.useDHCP = true;
   networking.firewall.enable = true;
 
+  # UTM hands out a new address now and then. Announcing the VM over mDNS makes
+  # it reachable from the Mac as vm-utm.local whatever its address is.
+  services.avahi = {
+    enable = true;
+    nssmdns4 = true;
+    openFirewall = true;
+    publish = {
+      enable = true;
+      addresses = true;
+    };
+  };
+
   # To run x86_64 Linux binaries, enable Rosetta in UTM first (VM settings >
   # Virtualization), then uncomment. Enabled without the share, boot waits on it.
   # virtualisation.rosetta.enable = true;
