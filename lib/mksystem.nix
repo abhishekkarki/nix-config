@@ -3,6 +3,7 @@
 #
 #   darwin   = true  -> nix-darwin system with Home Manager inside (macOS)
 #   homeOnly = true  -> standalone Home Manager (Ubuntu or any non-NixOS Linux)
+#   neither          -> NixOS system with Home Manager inside (the UTM VM)
 #
 # `user` is the login name on that machine. It differs per machine (abhishek at
 # home, creavoice at work); the environment in users/abhishek is the same.
@@ -22,7 +23,7 @@ let
     machineName = name;
   };
 
-  # Settings for the embedded Home Manager on nix-darwin (and NixOS later).
+  # Settings for the embedded Home Manager on nix-darwin and NixOS.
   embeddedHome = {
     home-manager = {
       useGlobalPkgs = true;
@@ -62,4 +63,13 @@ else if darwin then
     ];
   }
 else
-  throw "mksystem: NixOS machines are not defined yet (${name})"
+  nixpkgs.lib.nixosSystem {
+    inherit system specialArgs;
+    modules = [
+      ../users/abhishek/nixos.nix
+      machine
+      inputs.home-manager.nixosModules.home-manager
+      embeddedHome
+      { networking.hostName = nixpkgs.lib.mkDefault name; }
+    ];
+  }
