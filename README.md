@@ -1,7 +1,7 @@
 # nix-config
 
 One development environment that I can pull and use anywhere: my Mac at home,
-the Ubuntu machine at work and (next) a NixOS VM on the Mac. Inspired by
+the Ubuntu machine at work and a NixOS VM on the Mac. Inspired by
 [mitchellh/nixos-config](https://github.com/mitchellh/nixos-config).
 
 Every machine imports the same user environment in `users/abhishek/`: shell
@@ -12,14 +12,14 @@ by `flake.lock`. Machines differ only in a small file under `machines/`.
 |---|---|---|---|
 | `macbook` | nix-darwin + Home Manager | `abhishek` | zsh, owned by Home Manager |
 | `ubuntu-work` | standalone Home Manager | `creavoice` | bash, host owns `~/.bashrc` |
-| NixOS VM (UTM) | planned | `abhishek` | zsh |
+| `vm-utm` | NixOS + Home Manager, in UTM on the Mac | `abhishek` | zsh, owned by Home Manager |
 
 ## Layout
 
 ```
 flake.nix               machines and dev shells
-lib/mksystem.nix        builds a machine: darwin | Home Manager only (NixOS next)
-machines/<name>.nix     per-machine differences
+lib/mksystem.nix        builds a machine: darwin | Home Manager only | NixOS
+machines/<name>.nix     per-machine differences (hardware/ for VM disks and boot)
 users/abhishek/
   home.nix              shared environment, `my.*` options
   packages.nix          CLI tools and language servers
@@ -27,10 +27,13 @@ users/abhishek/
   git.nix               Git settings; identities stay in untracked files
   dotfiles.nix          links ~/.config/{nvim,tmux,lazygit} into this checkout
   darwin.nix            macOS system settings, Homebrew casks
+  nixos.nix             NixOS login, SSH, Docker, Nix settings
+  ssh.pub               public key allowed to SSH into NixOS machines
   dotfiles/             nvim, tmux, lazygit configs (history from abhishekkarki/dotfiles)
 shells/                 project shells for ./dev
 update.sh  verify.sh    apply and check (make switch / make verify)
 bootstrap.sh            first run on non-NixOS Linux
+vm/install.sh           partitions and installs the VM (make vm/bootstrap0)
 ```
 
 The checkout must live at `~/code/personal/nix-config`. Editor configs are
@@ -72,6 +75,41 @@ hook to `~/.bashrc` and `~/.profile` (with backups) that sources the generated
 `~/.config/nix-config/session.bash`. Nothing else in those files changes.
 A login other than `creavoice` needs its own `machines/<name>.nix` and
 `homeConfigurations` entry; run with `NIXNAME=<name>`.
+
+## NixOS VM
+
+The VM is driven from the Mac over SSH, like
+[mitchellh/nixos-config](https://github.com/mitchellh/nixos-config).
+
+1. Download the **minimal ISO, 64-bit ARM** from
+   [nixos.org/download](https://nixos.org/download/#nixos-iso).
+2. In UTM: Create a New Virtual Machine, Virtualize, Linux, tick **Use Apple
+   Virtualization**, select the ISO. 4 or more CPU cores, 8 GB or more memory,
+   64 GB or more disk, no shared directory. Network stays **Shared**.
+3. Boot it. At the prompt run `sudo passwd root` (a throwaway password, used
+   once), `sudo systemctl start sshd`, and `ip -4 addr` to read the address,
+   usually `192.168.64.x`.
+4. On the Mac, from this checkout:
+
+   ```bash
+   make vm/bootstrap0 NIXADDR=192.168.64.x   # ERASES the VM disk, installs, reboots
+   ```
+
+5. When it has rebooted, remove the ISO in UTM (CD/DVD > Clear), then:
+
+   ```bash
+   make vm/bootstrap NIXADDR=192.168.64.x    # copies the repo in, applies it
+   make vm/ssh NIXADDR=192.168.64.x
+   ./code/personal/nix-config/verify.sh       # inside the VM
+   ```
+
+Afterwards, change things on the Mac and run `make vm/switch NIXADDR=...`, or
+work inside the VM with `make switch` like on any other machine. `vm/copy`
+overwrites the VM's checkout, `.git` included, so commit inside the VM before
+using it from the Mac again. Login is by SSH key only (`users/abhishek/ssh.pub`)
+and `sudo` needs no password. Add `Host vm` with the address to `~/.ssh/config`
+to type `ssh vm`. If the VM is rebuilt, remove the old host key with
+`ssh-keygen -R <address>`.
 
 ## Git identity
 
@@ -137,5 +175,5 @@ work configuration out of this repository.
 | Homebrew copy of a tool wins on the Mac | Open a new terminal; `.zshrc` puts the Nix profile first. Check `type -a nvim`. |
 | `devcheck` missing on Ubuntu | Open a new login; check `~/.bashrc` and `~/.profile` for `nix-config/session.bash`. |
 | Home Manager reports a file conflict | Inspect the file, back it up, move it aside, rerun. |
-| A new session breaks after an update | Keep a shell open. Ubuntu: `home-manager generations`, run an older generation's `activate`. Mac: `sudo darwin-rebuild --rollback`. |
+| A new session breaks after an update | Keep a shell open. Ubuntu: `home-manager generations`, run an older generation's `activate`. Mac: `sudo darwin-rebuild --rollback`. VM: `sudo nixos-rebuild switch --rollback`, or pick an older entry at boot. |
 | Nix warns the Git tree is dirty | Only a warning; uncommitted files are still used if staged. |
